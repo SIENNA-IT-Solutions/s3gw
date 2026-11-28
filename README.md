@@ -4,7 +4,7 @@
 [![License: BSL 1.1](https://img.shields.io/badge/License-BSL%201.1-F0B429?labelColor=171310&style=flat-square)](./LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-Ready-F0B429?labelColor=171310&logo=cloudflare&logoColor=171310&style=flat-square)](https://workers.cloudflare.com/)
 [![Built by SIENNA](https://img.shields.io/badge/Built%20by-SIENNA%20IT%20Solutions-F0B429?labelColor=171310&style=flat-square)](https://sienna.dev)
-[![tamper Module](https://img.shields.io/badge/Core%20Module%20for-tamper-F0B429?labelColor=171310&style=flat-square)](https://tamper.fr)
+[![tamper Module](https://img.shields.io/badge/Core%20Module%20for-tamper-F0B429?labelColor=171310&style=flat-square)](https://tamper.one)
 
 **S3GW** is an open-source, On-Prem/DIY cybersecurity gateway built for **DevOps, DevSecOps, Cloud Engineers, and SOC teams**. Running at the Cloudflare Edge with **<5ms overhead**, S3GW acts as a transparent S3 reverse-proxy, an inline Threat Firewall (IPS), a Zero-Exposure Presigned URL Cloaking Engine, and a real-time SIEM audit logger.
 
@@ -44,7 +44,7 @@ Every virtual access key is hardened at the Edge before traffic ever reaches you
 - **Geo-Fencing & ASN Reputation:** Allowlist or denylist countries (`FR`, `DE`) and Autonomous Systems (`blocked_asns`).
 - **Ransomware Extension Killswitch (`PUT` / `POST` Inspection):** Inspects single and multipart uploads to block 55+ known ransomware extensions (`.lockbit`, `.blackcat`, `.encrypted`, compound extensions like `report.pdf.lockbit.id123`) plus custom extension allow/denylists.
 - **Administrative Operation Lock (`allow_admin_operations: false`):** Prevents bucket deletion, policy/ACL tampering, lifecycle modification, or versioning suspension even if the backend S3 key has full permissions.
-- **Streaming `aws-chunked` Decoder & GUI Compatibility:** Natively decodes `STREAMING-AWS4-HMAC-SHA256-PAYLOAD` and serves synthetic `ListAllMyBucketsResult` on `GET /` so Cyberduck, S3 Browser, WinSCP, Veeam, and rclone work out-of-the-box.
+- **Streaming `aws-chunked` Decoder & GUI Compatibility:** Natively decodes `STREAMING-AWS4-HMAC-SHA256-PAYLOAD` (including stripping `x-amz-trailer` checksum headers for `boto3 >= 1.36`, AWS CLI v2.23+, AWS SDK v3, and Veeam) and serves synthetic `ListAllMyBucketsResult` on `GET /` so Cyberduck, S3 Browser, WinSCP, Veeam, and rclone work out-of-the-box.
 
 ### Pillar 2: Zero-Exposure Cloaked Presigned URLs (`/dl/` & `/s/`)
 Standard S3 presigned URLs leak your cloud provider (`amazonaws.com`), your region, your internal bucket name, and your object hierarchy, and **cannot be revoked** once issued. S3GW replaces them with **Cloaked Presigned URLs**:
@@ -53,7 +53,7 @@ Standard S3 presigned URLs leak your cloud provider (`amazonaws.com`), your regi
 - **Standard AWS SigV4 Query Support (`?X-Amz-Signature=...`):** Drop-in compatibility with `aws s3 presign` and `boto3` presigned URLs (supports `/_/path/to/object` alias to hide the bucket name).
 - **Single-Use Links (`single_use: true`):** Automatically invalidates the link after the first successful download (`200`/`206`), blocking replay or link-sharing abuse (`403 SINGLE_USE_TOKEN_ALREADY_CONSUMED`).
 - **Client IP / CIDR Binding (`ip_bind`):** Cryptographically locks a presigned link to the recipient's IP or subnet (`403 TOKEN_IP_MISMATCH`).
-- **Response Header Cloaking (`cloak_backend_headers: true`):** Strips provider-identifying headers (`x-amz-request-id`, `x-amz-id-2`, `x-amz-bucket-region`, `x-scw-*`, `x-ovh-*`, `Server: AmazonS3`) and replaces them with `Server: s3gw`.
+- **Response Header Cloaking (`cloak_backend_headers: true`):** Stealthily strips provider-identifying headers (`Server`, `x-powered-by`, `via`, `x-amz-request-id`, `x-amz-id-2`, `x-amz-bucket-region`, `x-scw-*`, `x-ovh-*`, `x-rgw-*`) and returns generic S3-compatible error XML without leaking internal gateway or provider fingerprints.
 
 ### Pillar 3: DLP Volumetric Quotas & Auto-Quarantine
 - **Hourly Exfiltration Cap (`max_download_bytes_per_hour`):** Stops mass data theft in real time.
@@ -353,11 +353,13 @@ Every request (API call, presigned token mint, cloaked download, or blocked atta
 
 ## Native Integration with tamper (FIM + DSPM + DAM + DLP)
 
-S3GW is the edge engine powering **[tamper](https://tamper.fr)**'s Data Access Monitoring (DAM). Connect your `R2_GATEWAY` bucket to tamper to correlate real-time S3 access logs (`who`, `when`, `from where`, `correlation_id`) with File Integrity Monitoring (FIM) and AI-powered DLP content inspection.
+S3GW is the edge engine powering **[tamper](https://tamper.one)**'s Data Access Monitoring (DAM). Connect your `R2_GATEWAY` bucket to tamper to correlate real-time S3 access logs (`who`, `when`, `from where`, `correlation_id`) with File Integrity Monitoring (FIM) and AI-powered DLP content inspection.
+
+> **Complete Configuration Reference:** See **[MANUAL.md](./MANUAL.md)** for a feature-by-feature How-To covering every KV license option, multi-cloud endpoint settings (AWS, Cloudflare R2, Scaleway, OVH, Wasabi, Backblaze, Oracle, IBM, On-Prem), and all 3 Cloaked Presigned URL integration modes.
 
 ---
 
 ## License & Credits
 
-Developed by **[SIENNA](https://sienna.dev)** (creators of [tamper](https://tamper.fr)).
+Developed by **[SIENNA](https://sienna.dev)** (creators of [tamper](https://tamper.one)).
 Released under the **[Business Source License 1.1 (BSL)](./LICENSE)** — free for internal On-Prem/DIY infrastructure usage by Developers, DevOps, and DevSecOps teams.
